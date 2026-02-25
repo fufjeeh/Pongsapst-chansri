@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TripBudget — วางแผนงบเที่ยว</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+.profile-logo-image {
+    height: 56px;      
+    width: 56px;       
+    object-fit: cover; 
+    border-radius: 10%; 
+    vertical-align: middle;
+    margin-right: 15px; 
+    border: 1px solid rgba(255,255,255,0.03); 
+    box-shadow: 0 8px 30px rgba(109,40,217,0.18); 
+}
+
+/*  CSS */
+:root{
+    --bg:#0f0710;
+    --card:#1a0f1a;
+    --accent:#8b5cf6; /* purple */
+    --accent-2:#6d28d9;
+    --muted:#bfb7d9;
+    --glass: rgba(255,255,255,0.03);
+    --glass-2: rgba(255,255,255,0.02);
+    --success: #10b981;
+    --danger: #ef4444;
+    color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%; margin:0; font-family:Inter,system-ui,Arial; background:linear-gradient(180deg,#05020a 0%, #0b0610 60%); color:#eee}
+.container{max-width:1150px;margin:28px auto;padding:20px;}
+header{display:flex;align-items:center;gap:18px;margin-bottom:18px}
+h1{font-size:20px;margin:0}
+.sub{color:var(--muted); font-size:13px}
+.grid{display:grid;grid-template-columns: 1fr 420px; gap:18px; align-items:start}
+/* left column content */
+.card{background:linear-gradient(180deg,var(--card), rgba(26,15,26,0.9)); border-radius:12px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.03)}
+.form-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+label{font-size:13px;color:var(--muted);min-width:110px}
+input[type=text], input[type=number], select, textarea{flex:1;padding:8px 10px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);color:#fff}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:10px 14px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:10px}
+/* right column */
+.summary{position:sticky;top:20px}
+.pill{background:linear-gradient(90deg, rgba(139,92,246,0.12), rgba(109,40,217,0.06));padding:8px;border-radius:999px;color:var(--muted);font-weight:600;font-size:13px}
+/* charts */
+.charts{display:flex;gap:14px;margin-top:10px}
+canvas{background:transparent;border-radius:8px}
+/* expense list */
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:13px}
+.tag{padding:6px 8px;border-radius:8px;background:var(--glass-2);display:inline-block}
+footer{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.03);display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+footer a {
+    color: var(--muted);
+    text-decoration: none;
+    margin-left: 10px;
+    transition: color 0.2s;
+}
+footer a:hover {
+    color: var(--accent);
+}
+.flex-between{display:flex;justify-content:space-between;gap:10px;align-items:center}
+/* responsive */
+@media(max-width:980px){
+    .grid{grid-template-columns:1fr; }
+    .summary{position:relative;top:auto}
+}
+/* little helper styles */
+.stat{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(139,92,246,0.06), transparent);text-align:center}
+.stat .value{font-size:18px;font-weight:700}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.mini{padding:6px 10px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);cursor:pointer;font-size:13px}
+.danger{background:transparent;border:1px solid rgba(239,68,68,0.15);color:var(--danger)}
+.ok{background:transparent;border:1px solid rgba(16,185,129,0.12);color:var(--success)}
+.search{display:flex;gap:8px;align-items:center}
+.list{max-height:220px;overflow:auto;padding-right:6px}
+.hotel{padding:8px;border-radius:10px;margin-bottom:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.02)}
+.highlight{color:var(--accent);font-weight:700}
+.progress{height:10px;background:rgba(255,255,255,0.03);border-radius:8px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));}
+.sharebox{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.export{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
+        <a href="#" onclick="location.reload(); return false;" style="display:flex; align-items:center;">
+            <img src="my_profile_logo.jpg" alt="Your Profile Logo" class="profile-logo-image">
+        </a>
+        <div>
+            <h1>TripBudget</h1>
+            <div class="sub">ออกแบบงบ อัปเดตใช้จ่าย แชร์ทริป — ทำให้การเที่ยวไม่มีงบบาน</div>
+        </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="pill">สร้างทริปใหม่</div>
+              <div style="margin-top:8px;font-weight:700">ตั้งค่าพื้นฐาน</div>
+            </div>
+            <div class="small">Tip: เซฟทริปเพื่อแชร์</div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="form-row">
+              <label>ชื่อทริป</label>
+              <input id="tripName" type="text" placeholder="เช่น เที่ยวเชียงใหม่ 3 วัน">
+            </div>
+            <div class="form-row">
+              <label>ปลายทาง</label>
+              <input id="destination" type="text" placeholder="เมือง / ประเทศ (เช่น Chiang Mai)">
+            </div>
+            <div class="form-row">
+              <label>จำนวนวัน</label>
+              <input id="days" type="number" min="1" value="3">
+              <label style="min-width:80px">คน</label>
+              <input id="people" type="number" min="1" value="2" style="width:80px">
+            </div>
+
+            <div class="form-row">
+              <label>สไตล์ทริป</label>
+              <select id="style">
+                <option value="budget">ประหยัด</option>
+                <option value="standard" selected>ปกติ</option>
+                <option value="adventure">ลุย/ผจญภัย</option>
+                <option value="luxury">หรู</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label>งบรวมที่ต้องการ (บาท)</label>
+              <input id="targetBudget" type="number" min="0" value="10000">
+              <button class="btn" id="calcBtn">คำนวณงบ</button>
+            </div>
+
+            <div style="margin-top:10px" class="muted">ระบบจะคำนวณค่าเฉลี่ยต่อวันตามสไตล์และปลายทาง (mock data)</div>
+
+            <hr style="margin:14px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:700">ข้อเสนอเส้นทาง</div>
+              <div class="small">กดเลือกเพื่อนำไปใช้</div>
+            </div>
+            <div id="suggestions" style="margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
+
+            <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+              <button class="mini" id="applySuggestion">นำข้อเสนอมาใช้</button>
+              <button class="mini" id="clearTrip">ล้างข้อมูล</button>
+              <button class="mini ok" id="saveTrip">บันทึก & แชร์</button>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">แผนงบแยกตามหมวด</div>
+            <div class="small">ดูภาพรวมและปรับได้</div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:12px;align-items:center">
+            <div style="flex:1">
+              <div class="stat">
+                <div class="small">งบที่คำนวณ</div>
+                <div class="value" id="calcTotal">฿0</div>
+              </div>
+            </div>
+            <div style="width:220px">
+              <div class="small">เปรียบเทียบการใช้จริง</div>
+              <div class="progress" style="margin-top:8px">
+                <div id="usageBar" class="bar" style="width:0%"></div>
+              </div>
+              <div class="small" style="margin-top:6px"><span id="spentText">ใช้ไป ฿0</span> • <span id="leftText">เหลือ ฿0</span></div>
+            </div>
+          </div>
+
+          <div class="charts">
+            <canvas id="pieChart" width="260" height="200"></canvas>
+            <canvas id="barChart" width="260" height="200"></canvas>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="mini" id="editBreakdown">แก้ไขสัดส่วน</button>
+            <button class="mini" id="autoAdjust">ปรับอัตโนมัติ</button>
+            <button class="mini danger" id="resetBudget">รีเซ็ตงบ</button>
+          </div>
+
+          <div id="breakdownEditor" style="display:none;margin-top:10px">
+            <div class="small">แก้ไขเปอร์เซ็นต์ (รวมต้องเท่ากับ 100%)</div>
+            <div style="display:grid;grid-template-columns:1fr 80px;gap:8px;margin-top:8px">
+              <div>
+                <label class="small">ที่พัก (%)</label>
+                <input id="p_accom" type="number" min="0" max="100" value="30">
+              </div>
+              <div>
+                <label class="small">อาหาร (%)</label>
+                <input id="p_food" type="number" min="0" max="100" value="25">
+              </div>
+              <div>
+                <label class="small">เดินทาง (%)</label>
+                <input id="p_trans" type="number" min="0" max="100" value="20">
+              </div>
+              <div>
+                <label class="small">เข้าเที่ยว (%)</label>
+                <input id="p_entry" type="number" min="0" max="100" value="15">
+              </div>
+              <div>
+                <label class="small">ฉุกเฉิน (%)</label>
+                <input id="p_misc" type="number" min="0" max="100" value="10">
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <button class="mini ok" id="saveBreakdown">บันทึก</button>
+              <button class="mini" id="cancelBreakdown">ยกเลิก</button>
+              <div id="breakMsg" class="small" style="margin-top:6px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">บันทึกค่าใช้จ่ายระหว่างทริป</div>
+            <div class="small">อัปเดตทันทีเมื่อบันทึก</div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="form-row">
+              <label>วันที่</label>
+              <input id="expDate" type="date">
+            </div>
+            <div class="form-row">
+              <label>หมวด</label>
+              <select id="expCat">
+                <option>ที่พัก</option><option>อาหาร</option><option>เดินทาง</option><option>เข้าเที่ยว</option><option>อื่นๆ</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>จำนวน (฿)</label>
+              <input id="expAmount" type="number" min="0" value="0">
+              <label style="min-width:70px">บันทึก</label>
+              <input id="expNote" type="text" placeholder="เช่น Taxi จากสนามบิน">
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" id="addExpense">เพิ่มค่าใช้จ่าย</button>
+              <button class="mini" id="clearExpenses">ล้างรายการ</button>
+              <button class="mini" id="exportJSON">ดาวน์โหลด JSON</button>
+            </div>
+
+            <table id="expenseTable" style="margin-top:12px">
+              <thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th>จำนวน</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">ราคาตามฤดูกาล (ประมาณ)(ระบบดังกล่าวเป็นเพียงตัวอย่างเท่านั้นไม่สามารถใช้จริงได้Mock)</div>
+            <div class="small">เป็นข้อมูลประมาณการเพื่อช่วยตัดสินใจ</div>
+          </div>
+
+          <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <input id="seasonDest" type="text" placeholder="พิมพ์เมือง (เช่น Phuket)" style="flex:1">
+            <button class="mini" id="showSeason">ดูราคาเดือน</button>
+          </div>
+
+          <div id="seasonResult" style="margin-top:10px" class="muted">ข้อมูลจำลอง</div>
+        </div>
+
+      </div>
+
+      <aside class="summary">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">สรุปทริป</div>
+            <div id="tripStatus" class="pill">ยังไม่คำนวณ</div>
+          </div>
+
+          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="stat"><div class="small">เป้าจริง</div><div id="uiTarget" class="value">฿0</div></div>
+            <div class="stat"><div class="small">งบคำนวณ</div><div id="uiCalc" class="value">฿0</div></div>
+            <div class="stat"><div class="small">ใช้จริง</div><div id="uiSpent" class="value">฿0</div></div>
+            <div class="stat"><div class="small">เหลือ</div><div id="uiLeft" class="value">฿0</div></div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:700">ที่พักแนะนำ </div>
+              <div class="small">(ระบบดังกล่าวเป็นเพียงตัวอย่างเท่านั้นไม่สามารถใช้จริงได้Mock)</div>
+            </div>
+
+            <div style="margin-top:8px" class="search">
+              <input id="hotelMax" type="number" placeholder="ราคาสูงสุด/คืน (฿)" style="flex:1">
+              <button class="mini" id="filterHotels">ค้นหา</button>
+            </div>
+
+            <div class="list" id="hotelList" style="margin-top:8px">
+              <div class="muted">โปรดใส่ปลายทางและกดค้นหา</div>
+            </div>
+
+            <div style="margin-top:10px">
+              <div style="font-weight:700">แชร์ / ส่งออก</div>
+              <div class="sharebox">
+                <button class="export" id="copyLink">คัดลอกลิงก์แชร์</button>
+                <button class="export" id="printBtn">พิมพ์/ดาวน์โหลด PDF</button>
+                <button class="export" id="downloadCSV">ดาวน์โหลด CSV ค่าใช้จ่าย</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="font-weight:700">สถานะการใช้จ่าย</div>
+          <div style="margin-top:8px" class="muted">จัดการรายจ่ายแยกตามหมวด</div>
+          <div id="catSummary" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="font-weight:700">แรงบันดาลใจ</div>
+          <div style="margin-top:8px" class="small">ตัวอย่างทริปที่สร้างได้ในคลิกเดียว</div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+            <button class="mini" data-demo="beach">ทะเล 2 วัน (งบต่ำ)</button>
+            <button class="mini" data-demo="city">เที่ยวเมือง 3 วัน (ปกติ)</button>
+            <button class="mini" data-demo="phot">ถ่ายรูป 4 วัน (กลาง)</button>
+          </div>
+        </div>
+
+        <footer>
+          <div>TripBudget</div>
+          <div>
+            Made by <span class="highlight">Pongsapat Chansri</span>
+            <a href="https://www.facebook.com/pongsapat.chansri" target="_blank" title="Facebook">Facebook</a>
+            <a href="https://www.instagram.com/p.patch_/" target="_blank" title="Instagram">Instagram</a>
+          </div>
+        </footer>
+      </aside>
+
+    </div>
+  </div>
+
+<script>
+const PORT = 3000; 
+const defaultBreakdown = {accom:30, food:25, trans:20, entry:15, misc:10};
+let trip = {
+  name:'',
+  dest:'',
+  days:3,
+  people:1,
+  style:'standard',
+  target:10000,
+  breakdown: {...defaultBreakdown},
+  calculated: 0
+};
+let expenses = []; // {date,cat,amount,note}
+const suggestionsContainer = document.getElementById('suggestions');
+const sList = [
+  {title:'Weekend Quick', days:2, style:'budget', people:1, note:'2 วัน 1 คืน เน้นประหยัด'},
+  {title:'City Explorer', days:3, style:'standard', people:2, note:'3 วัน ชมเมืองและคาเฟ่'},
+  {title:'Nature Trip', days:4, style:'adventure', people:2, note:'เดินป่า/น้ำตก'}
+];
+
+function el(id){return document.getElementById(id)}
+
+// init UI
+function init(){
+  // suggestions
+  suggestionsContainer.innerHTML = '';
+  sList.forEach((s, i)=>{
+    const b = document.createElement('button');
+    b.className='mini';
+    b.textContent = s.title;
+    b.title = s.note;
+    b.onclick = ()=>selectSuggestion(i);
+    suggestionsContainer.appendChild(b);
+  });
+
+  el('calcBtn').onclick = computeBudget;
+  el('applySuggestion').onclick = applySelectedSuggestion;
+  el('clearTrip').onclick = clearTrip;
+  el('saveTrip').onclick = saveAndShare;
+  el('editBreakdown').onclick = ()=>toggleBreakdown(true);
+  el('cancelBreakdown').onclick = ()=>toggleBreakdown(false);
+  el('saveBreakdown').onclick = saveBreakdown;
+  el('autoAdjust').onclick = autoAdjust;
+  el('resetBudget').onclick = resetBudget;
+  el('addExpense').onclick = addExpense;
+  el('clearExpenses').onclick = ()=>{ if(confirm('ล้างทุกค่าใช้จ่าย?')){ expenses=[]; persist(); renderExpenses(); updateSummary(); } };
+  el('exportJSON').onclick = ()=>downloadJSON();
+  el('showSeason').onclick = showSeason; // ยังคงเป็น Mock
+  el('filterHotels').onclick = filterHotels; // เรียก Server API
+  el('copyLink').onclick = copyShareLink;
+  el('printBtn').onclick = ()=>window.print();
+  el('downloadCSV').onclick = downloadCSV;
+
+  document.querySelectorAll('[data-demo]').forEach(btn=>{
+    btn.onclick = ()=>applyDemo(btn.dataset.demo);
+  });
+
+  // load saved
+  loadFromURLorStorage();
+  renderExpenses();
+  updateSummary();
+  drawCharts();
+  setTimeout(()=>el('expDate').valueAsDate = new Date(),100);
+}
+init();
+
+// helper: compute budget heuristics
+function computeBudget(){
+  // read inputs
+  trip.name = el('tripName').value.trim();
+  trip.dest = el('destination').value.trim();
+  trip.days = Math.max(1, parseInt(el('days').value || 1));
+  trip.people = Math.max(1, parseInt(el('people').value || 1));
+  trip.style = el('style').value;
+  trip.target = Math.max(0, parseInt(el('targetBudget').value || 0));
+  // base per-day per-person estimates by style
+  const styleBase = {budget:700, standard:1600, adventure:1100, luxury:4000};
+  let perPersonPerDay = styleBase[trip.style] || 1200;
+  // adjust by dest popularity (mock): if name contains 'Phuket' or 'Chiang' inflate
+  const dest = trip.dest.toLowerCase();
+  if(dest.includes('phuket')||dest.includes('chiang')||dest.includes('bangkok')) perPersonPerDay *= 1.15;
+  // calculate
+  const calc = Math.round(perPersonPerDay * trip.people * trip.days);
+  trip.calculated = calc;
+  // if user provided a target, show both and scale breakdown to target
+  const baseTotal = trip.target > 0 ? trip.target : calc;
+  trip.breakdown = trip.breakdown || {...defaultBreakdown};
+  // update UI
+  el('calcTotal').textContent = formatMoney(baseTotal);
+  el('uiTarget').textContent = trip.target>0 ? formatMoney(trip.target) : '-';
+  el('uiCalc').textContent = formatMoney(trip.calculated);
+  el('tripStatus').textContent = 'คำนวณแล้ว';
+  // update charts & summaries
+  drawCharts();
+  updateSummary();
+  persist();
+}
+
+// format
+function formatMoney(n){ return '฿' + Number(n).toLocaleString('th-TH'); }
+
+// suggestions select
+let selectedSuggestion = null;
+function selectSuggestion(i){
+  selectedSuggestion = sList[i];
+  document.querySelectorAll('#suggestions .mini').forEach((b,idx)=> b.style.outline = idx===i ? '2px solid rgba(139,92,246,0.5)' : 'none');
+}
+function applySelectedSuggestion(){
+  if(!selectedSuggestion){ alert('เลือกข้อเสนอด้านบนก่อน'); return; }
+  el('days').value = selectedSuggestion.days;
+  el('style').value = selectedSuggestion.style;
+  el('people').value = selectedSuggestion.people;
+  computeBudget();
+}
+
+// clear trip
+function clearTrip(){
+  if(!confirm('ล้างข้อมูลทริปปัจจุบัน?')) return;
+  trip = {name:'',dest:'',days:3,people:1,style:'standard',target:10000,breakdown:{...defaultBreakdown},calculated:0};
+  el('tripName').value=''; el('destination').value=''; el('days').value=3; el('people').value=1; el('style').value='standard'; el('targetBudget').value=10000;
+  computeBudget();
+  renderExpenses();
+  persist();
+}
+
+// save & share: encode trip+expenses into URL
+function saveAndShare(){
+  computeBudget();
+  const payload = {trip, expenses, savedAt: Date.now()};
+  const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+  const url = location.origin + location.pathname + '?data=' + encoded;
+  navigator.clipboard?.writeText(url).then(()=> alert('ลิงก์แชร์ถูกคัดลอกไปแล้ว!') , ()=> prompt('คัดลอกลิงก์แชร์ (Ctrl+C):', url));
+}
+
+// persist locally
+function persist(){
+  localStorage.setItem('tripbudget_data', JSON.stringify({trip, expenses}));
+}
+// load
+function loadFromURLorStorage(){
+  const params = new URLSearchParams(location.search);
+  if(params.has('data')){
+    try{
+      const raw = decodeURIComponent(params.get('data'));
+      const json = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if(json.trip) { trip = json.trip; expenses = json.expenses || []; applyTripToUI(); renderExpenses(); updateSummary(); drawCharts(); return; }
+    }catch(e){ console.warn('invalid url data',e) }
+  }
+  // fallback to storage
+  const store = localStorage.getItem('tripbudget_data');
+  if(store){
+    try{ const obj = JSON.parse(store); trip = obj.trip || trip; expenses = obj.expenses || expenses; applyTripToUI(); }catch(e){}
+  }
+  applyTripToUI();
+}
+
+function applyTripToUI(){
+  el('tripName').value = trip.name || '';
+  el('destination').value = trip.dest || '';
+  el('days').value = trip.days || 3;
+  el('people').value = trip.people || 1;
+  el('style').value = trip.style || 'standard';
+  el('targetBudget').value = trip.target || 0;
+  el('p_accom').value = trip.breakdown?.accom ?? defaultBreakdown.accom;
+  el('p_food').value = trip.breakdown?.food ?? defaultBreakdown.food;
+  el('p_trans').value = trip.breakdown?.trans ?? defaultBreakdown.trans;
+  el('p_entry').value = trip.breakdown?.entry ?? defaultBreakdown.entry;
+  el('p_misc').value = trip.breakdown?.misc ?? defaultBreakdown.misc;
+  computeBudget();
+}
+
+// breakdown editor
+function toggleBreakdown(show){
+  el('breakdownEditor').style.display = show ? 'block' : 'none';
+}
+function saveBreakdown(){
+  const a = Number(el('p_accom').value || 0);
+  const b = Number(el('p_food').value || 0);
+  const c = Number(el('p_trans').value || 0);
+  const d = Number(el('p_entry').value || 0);
+  const e = Number(el('p_misc').value || 0);
+  const total = a+b+c+d+e;
+  if(total !== 100){ el('breakMsg').textContent = 'รวมยังไม่เท่ากับ 100% — ปรับอีกครั้ง'; return; }
+  trip.breakdown = {accom:a, food:b, trans:c, entry:d, misc:e};
+  el('breakMsg').textContent = 'บันทึกแล้ว';
+  toggleBreakdown(false);
+  drawCharts();
+  persist();
+}
+
+function autoAdjust(){
+  // simple: set by days and style
+  const s = trip.style;
+  if(s==='budget'){ trip.breakdown = {accom:25, food:30, trans:25, entry:10, misc:10}; }
+  else if(s==='luxury'){ trip.breakdown = {accom:45, food:20, trans:10, entry:15, misc:10}; }
+  else if(s==='adventure'){ trip.breakdown = {accom:20, food:25, trans:30, entry:15, misc:10}; }
+  else { trip.breakdown = {...defaultBreakdown}; }
+  applyTripToUI();
+  drawCharts();
+  persist();
+}
+
+function resetBudget(){
+  if(!confirm('จะรีเซ็ตงบและเปอร์เซ็นต์ทั้งหมด ใช่หรือไม่?')) return;
+  trip.target = 0;
+  el('targetBudget').value = 0;
+  trip.breakdown = {...defaultBreakdown};
+  applyTripToUI();
+  persist();
+}
+
+/* Charts: pie and bar - simple drawing */
+function drawCharts(){
+  const total = trip.target > 0 ? trip.target : trip.calculated;
+  const breakdown = trip.breakdown || defaultBreakdown;
+  const categories = [
+    {k:'accom', name:'ที่พัก', val:breakdown.accom},
+    {k:'food', name:'อาหาร', val:breakdown.food},
+    {k:'trans', name:'เดินทาง', val:breakdown.trans},
+    {k:'entry', name:'เข้าเที่ยว', val:breakdown.entry},
+    {k:'misc', name:'ฉุกเฉิน', val:breakdown.misc}
+  ];
+  // compute money per category
+  categories.forEach(c => c.money = Math.round(total * (c.val/100)));
+
+  // pie chart
+  const pie = document.getElementById('pieChart');
+  const pctx = pie.getContext('2d');
+  pctx.clearRect(0,0,pie.width,pie.height);
+  const cx = pie.width/2, cy = pie.height/2, r = Math.min(cx,cy)-10;
+  let start = -Math.PI/2;
+  const colors = ['#8b5cf6','#6d28d9','#a78bfa','#c4b5fd','#7c3aed'];
+  categories.forEach((c,i)=>{
+    const ang = (c.val/100) * Math.PI*2;
+    pctx.beginPath();
+    pctx.moveTo(cx,cy);
+    pctx.fillStyle = colors[i%colors.length];
+    pctx.arc(cx,cy,r,start,start+ang);
+    pctx.fill();
+    start += ang;
+  });
+  // labels
+  pctx.fillStyle = '#fff';
+  pctx.font = '12px Inter';
+  let y = 16;
+  categories.forEach((c,i)=>{
+    pctx.fillStyle = colors[i%colors.length];
+    pctx.fillRect(8,y-10,10,8);
+    pctx.fillStyle = '#ddd';
+    pctx.fillText(`${c.name}: ${c.val}% (${formatMoney(c.money)})`, 26, y);
+    y += 16;
+  });
+
+  // bar chart (per-day estimate)
+  const bar = document.getElementById('barChart');
+  const bctx = bar.getContext('2d'); bctx.clearRect(0,0,bar.width,bar.height);
+  bctx.font='12px Inter';
+  const maxMoney = Math.max(...categories.map(c=>c.money));
+  const bw = bar.width-40, bh = bar.height-30;
+  categories.forEach((c,i)=>{
+    const h = Math.round((c.money / (maxMoney || 1)) * (bh-20));
+    const barW = (bw/ categories.length) - 8;
+    const bx = 10 + i*(barW+8);
+    const by = bar.height - 20 - h;
+    bctx.fillStyle = colors[i%colors.length];
+    bctx.fillRect(bx, by, barW, h);
+    bctx.fillStyle = '#ddd';
+    bctx.fillText(c.name, bx, bar.height - 4);
+  });
+
+  el('uiCalc').textContent = formatMoney(trip.calculated);
+  el('calcTotal').textContent = formatMoney(total);
+}
+
+/* Expenses */
+function addExpense(){
+  const d = el('expDate').value;
+  const cat = el('expCat').value;
+  const amt = Number(el('expAmount').value || 0);
+  const note = el('expNote').value || '';
+  if(!d || amt<=0){ alert('กรุณาใส่วันที่และจำนวนที่ถูกต้อง'); return; }
+  expenses.push({date:d, cat, amount:amt, note});
+  persist(); renderExpenses(); updateSummary(); drawCharts();
+  el('expAmount').value = 0; el('expNote').value = '';
+}
+function renderExpenses(){
+  const tbody = document.querySelector('#expenseTable tbody');
+  tbody.innerHTML='';
+  expenses.slice().reverse().forEach((e,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${e.date}</td><td>${e.note || '-'}</td><td><span class="tag">${e.cat}</span></td><td>${formatMoney(e.amount)}</td><td><button class="mini" data-idx="${expenses.length-1-idx}">ลบ</button></td>`; 
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('button.mini').forEach(b=> b.onclick = ()=>{ const i = Number(b.dataset.idx); if(confirm('ลบรายการนี้?')){ expenses.splice(i,1); persist(); renderExpenses(); updateSummary(); }});
+}
+
+/* update summary numbers */
+function updateSummary(){
+  const totalSpent = expenses.reduce((s,e)=>s+e.amount,0);
+  const totalPlan = trip.target>0 ? trip.target : trip.calculated;
+  const left = Math.max(0, totalPlan - totalSpent);
+  el('uiSpent').textContent = formatMoney(totalSpent);
+  el('uiLeft').textContent = formatMoney(left);
+  el('spentText').textContent = `ใช้ไป ${formatMoney(totalSpent)}`;
+  el('leftText').textContent = `เหลือ ${formatMoney(left)}`;
+  const pct = totalPlan>0 ? Math.min(100, Math.round((totalSpent/totalPlan)*100)) : 0;
+  el('usageBar').style.width = pct + '%';
+
+  // category summary
+  const catSum = expenses.reduce((acc,e)=>{
+    acc[e.cat] = (acc[e.cat]||0) + e.amount; return acc;
+  },{});
+  const catDiv = el('catSummary'); catDiv.innerHTML = '';
+  for(const k of Object.keys(catSum)){
+    const v = catSum[k];
+    const div = document.createElement('div');
+    div.style.marginBottom='8px';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between"><div class="small">${k}</div><div class="small">${formatMoney(v)}</div></div><div class="progress" style="margin-top:6px"><div class="bar" style="width:${Math.min(100,Math.round((v/(totalPlan||1))*100))}%"></div></div>`;
+    catDiv.appendChild(div);
+  }
+}
+
+function filterHotels(){
+  const destination = el('destination').value.trim();
+  const maxPrice = Number(el('hotelMax').value || 99999);
+  const container = el('hotelList'); 
+  container.innerHTML = '<div class="muted">...กำลังค้นหาสถานที่จริง...</div>';
+
+  if (!destination) {
+    container.innerHTML = '<div class="muted">กรุณาใส่ปลายทาง (เช่น Phuket) ในส่วนตั้งค่าพื้นฐาน</div>';
+    return;
+  }
+
+  const apiUrl = `http://localhost:${PORT}/api/search/hotels?destination=${encodeURIComponent(destination)}&maxprice=${maxPrice}`;
+  
+  fetch(apiUrl)
+    .then(res => res.json())
+    .then(data => {
+      container.innerHTML = '';
+      if (data.error) {
+        container.innerHTML = `<div class="danger" style="color:var(--danger)">ERROR: ${data.error}</div>`;
+        return;
+      }
+      
+      const list = data.hotels;
+
+      if(list.length===0){ 
+        container.innerHTML = '<div class="muted">ไม่พบที่พักตามปลายทางหรืองบที่ตั้ง</div>'; 
+        return; 
+      }
+      
+      list.forEach(h=>{
+        const div = document.createElement('div'); div.className='hotel';
+        // ใช้ mock_price จาก Server เพราะ Google API ไม่ได้ให้ราคาต่อคืนจริง
+        const priceText = h.mock_price ? formatMoney(h.mock_price) + '/คืน (Mock Price)' : 'Price Level: ' + h.price_level;
+        
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">${h.name}</div>
+            <div class="small">${h.address}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:700">${priceText}</div>
+            <div class="small">คะแนน ${h.rating}</div>
+          </div>
+        </div>`;
+        container.appendChild(div);
+      });
+      
+    })
+    .catch(error => {
+      container.innerHTML = `<div class="danger" style="color:var(--danger)">ไม่สามารถเชื่อมต่อ Server ได้: โปรดตรวจสอบว่า server.js กำลังรันอยู่ (npm start)</div>`;
+      console.error('Frontend Fetch Error:', error);
+    });
+}
+
+/* seasonal price (MOCK MODEL: Cannot be real without paid travel API) */
+/* REAL PLACE SEARCH (via Node.js Server - ใช้แทนฟังก์ชัน Seasonal Price เดิม) */
+function showSeason(){
+  const dest = el('seasonDest').value.trim() || trip.dest;
+  const sr = el('seasonResult');
+  sr.innerHTML = '<div class="muted">...กำลังค้นหาสถานที่ท่องเที่ยวจริง...</div>';
+
+  if (!dest) {
+    sr.innerHTML = '<div class="muted">โปรดใส่ชื่อเมืองก่อน</div>';
+    return;
+  }
+  
+  const apiUrl = `http://localhost:${PORT}/api/search/places?destination=${encodeURIComponent(dest)}`;
+  
+  fetch(apiUrl)
+    .then(res => res.json())
+    .then(data => {
+      sr.innerHTML = '';
+
+      if (data.error) {
+        sr.innerHTML = `<div class="danger" style="color:var(--danger)">ERROR: ${data.error}</div>`;
+        return;
+      }
+      
+      const list = data.attractions;
+
+      if(list.length===0){ 
+        sr.innerHTML = `<div class="muted">ไม่พบสถานที่ท่องเที่ยวใน ${data.destination}</div>`; 
+        return; 
+      }
+      
+      sr.innerHTML = `<div style="font-weight:700">สถานที่ท่องเที่ยวยอดนิยมใน <span class="highlight">${data.destination}</span></div><div style="margin-top:8px">`;
+
+      list.forEach(a=>{
+        sr.innerHTML += `<div style="display:flex;justify-content:space-between;margin:4px 0">
+          <div class="small">${a.name}</div>
+          <div class="small">คะแนน ${a.rating}</div>
+        </div>`;
+      });
+      
+      sr.innerHTML += `</div><div class="small muted" style="margin-top:8px">ข้อมูลจาก Google Places API (Places of Interest)</div>`;
+
+    })
+    .catch(error => {
+      sr.innerHTML = `<div class="danger" style="color:var(--danger)">ไม่สามารถเชื่อมต่อ Server ได้: โปรดตรวจสอบว่า server.js กำลังรันอยู่ (npm start)</div>`;
+      console.error('Frontend Fetch Error:', error);
+    });
+}
+
+/* share link copy */
+function copyShareLink(){
+  const payload = {trip, expenses, savedAt: Date.now()};
+  const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+  const url = location.origin + location.pathname + '?data=' + encoded;
+  navigator.clipboard?.writeText(url).then(()=> alert('ลิงก์ถูกคัดลอกแล้ว!'), ()=> prompt('คัดลอกลิงก์แชร์:', url));
+}
+
+/* export JSON */
+function downloadJSON(){
+  const payload = {trip, expenses, exportedAt: Date.now()};
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (trip.name || 'trip') + '_tripbudget.json'; a.click();
+}
+
+/* CSV download */
+function downloadCSV(){
+  if(expenses.length===0){ alert('ไม่มีค่าใช้จ่ายให้ดาวน์โหลด'); return; }
+  const header = ['date','note','category','amount'];
+  const rows = expenses.map(e => [e.date, `"${(e.note||'').replace(/"/g,'""')}"`, e.cat, e.amount]);
+  
+  let csvContent = header.join(',') + '\n';
+  rows.forEach(row => {
+    csvContent += row.join(',') + '\n';
+  });
+
+  const blob = new Blob([csvContent], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (trip.name || 'trip') + '_expenses.csv';
+  a.click();
+}
+
+// demo loader
+function applyDemo(type){
+    if(type === 'beach'){
+        el('tripName').value = 'เที่ยวทะเล 2 วัน';
+        el('destination').value = 'Phuket';
+        el('days').value = 2;
+        el('style').value = 'budget';
+        el('targetBudget').value = 4500;
+        trip.breakdown = {accom:25, food:35, trans:20, entry:10, misc:10};
+    } else if (type === 'city'){
+        el('tripName').value = 'สำรวจเมือง 3 วัน';
+        el('destination').value = 'Bangkok';
+        el('days').value = 3;
+        el('style').value = 'standard';
+        el('targetBudget').value = 12000;
+        trip.breakdown = {accom:30, food:25, trans:25, entry:10, misc:10};
+    } else if (type === 'phot'){
+        el('tripName').value = 'ทริปถ่ายรูป 4 วัน';
+        el('destination').value = 'Chiang Mai';
+        el('days').value = 4;
+        el('style').value = 'adventure';
+        el('targetBudget').value = 18000;
+        trip.breakdown = {accom:20, food:25, trans:30, entry:15, misc:10};
+    }
+    computeBudget();
+    applyTripToUI();
+}
+
+</script>
+</body>
+</html>
